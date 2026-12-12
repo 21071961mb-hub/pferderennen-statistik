@@ -1,0 +1,35 @@
+name: Tägliche Statistiken
+
+on:
+  schedule:
+    - cron: '30 7 * * *'  # Täglich 07:30 UTC (nach dem Scraping)
+  workflow_dispatch:  # Manuell startbar
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Python einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      
+      - name: Abhängigkeiten installieren
+        run: pip install -r requirements.txt
+      
+      - name: Statistiken berechnen
+        run: python src/stats.py
+      
+      - name: HTML-Bericht generieren
+        run: python src/reports.py
+      
+      - name: Änderungen committen
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add data/stats/ docs/
+          git diff --quiet --staged || git commit -m "Automatische Statistiken $(date +%Y-%m-%d)"
+          git push
