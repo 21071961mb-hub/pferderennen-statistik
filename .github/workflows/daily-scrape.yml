@@ -1,0 +1,44 @@
+name: Täglicher Daten-Scraper
+
+on:
+  schedule:
+    - cron: '0 7 * * *'  # Täglich 07:00 UTC
+  workflow_dispatch:  # Manuell startbar
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Python einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      
+      - name: Abhängigkeiten installieren
+        run: pip install -r requirements.txt
+      
+      - name: Türkei Scraper
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+        run: python countries/tr/scraper.py
+      
+      - name: Deutschland Scraper
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+        run: python countries/de/scraper.py
+      
+      - name: USA Scraper (Equibase)
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+        run: python countries/us/scraper.py
+      
+      - name: Änderungen committen
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add data/
+          git diff --quiet --staged || git commit -m "Automatische Datenaktualisierung $(date +%Y-%m-%d)"
+          git push
